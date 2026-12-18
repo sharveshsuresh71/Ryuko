@@ -34,6 +34,7 @@ export function createPlayer(
   let playing = false
   let yaw = 0, pitch = -.15, targetYaw = yaw, targetPitch = pitch
   let vx = 0, vz = 0, vy = 0, lift = 0, jump = 0
+  let dodgeTime = 0, dodgeVX = 0, dodgeVZ = 0
   let distance = 0, bob = 0, kick = 0
   let interact = false
   let rideHeading: number | undefined
@@ -335,9 +336,13 @@ export function createPlayer(
     vx = damp(vx, (c*x + s*forward) * speed, grip, dt)
     vz = damp(vz, (c*forward - s*x) * speed, grip, dt)
     const oldX = position.x, oldZ = position.z
-    const steps = Math.ceil(Math.hypot(vx,vz)*dt/.075)
+    const dodgeFactor = dodgeTime > 0 ? Math.sin(Math.PI * dodgeTime / .22) : 0
+    const moveX = vx + dodgeVX * dodgeFactor
+    const moveZ = vz + dodgeVZ * dodgeFactor
+    const steps = Math.ceil(Math.hypot(moveX,moveZ)*dt/.075)
     const maxY = !flight && !afloat && !lift && !vy ? position.y+.32 : position.y
-    for (let i=0; i<steps; i++) move(vx*dt/steps,vz*dt/steps,maxY)
+    for (let i=0; i<steps; i++) move(moveX*dt/steps,moveZ*dt/steps,maxY)
+    dodgeTime = Math.max(0, dodgeTime - dt)
     const oldY = position.y, oldEye = eye
     let stepped = false
     const floor = floorAt(position.x,position.z)
@@ -404,6 +409,14 @@ export function createPlayer(
     bob = damp(bob, swimming() ? wave : Math.sin(5*distance)*.035*gait, 18, dt)
     placeCamera()
   }
+  function dodge() {
+    if (!playing || swimming() || flight || rideHeading !== undefined || lift > .12 || dodgeTime > 0) return false
+    dodgeTime = .22
+    dodgeVX = Math.sin(yaw) * 7.5
+    dodgeVZ = -Math.cos(yaw) * 7.5
+    kick = .035
+    return true
+  }
   function snapshot() {
     return {
       position: position.toArray(), eye, stroke, stepOffset, yaw, pitch, targetYaw, targetPitch, distance, bob, kick,
@@ -428,7 +441,7 @@ export function createPlayer(
     stepTravel = 0
     rideHeading = undefined
     keys.clear()
-    vx = vz = vy = lift = jump = distance = stepOffset = bob = kick = stroke = 0
+    vx = vz = vy = lift = jump = distance = stepOffset = bob = kick = stroke = dodgeTime = dodgeVX = dodgeVZ = 0
     position.set(0, Math.max(ground(0,0),surfaceFeet), 0)
     yaw = targetYaw = 0
     pitch = targetPitch = -.15
@@ -438,7 +451,7 @@ export function createPlayer(
     placeCamera()
   }
   return {
-    position, update, captured, walking, swimming, waterDepth, underwater, flying: () => flight,
+    position, update, dodge, isDodging: () => dodgeTime > 0, captured, walking, swimming, waterDepth, underwater, flying: () => flight,
     riding: () => rideHeading !== undefined, snapshot, restore, reset,
     cast() { if (playing) kick = .019 },
     dispose(keepLock = false) {

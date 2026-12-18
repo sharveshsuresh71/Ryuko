@@ -2,7 +2,7 @@ name: Ryuko repair checks
 
 on:
   push:
-    branches: [main, "fix/ryuko-repair-work"]
+    branches: [main, "fix/ryuko-repair-work", "fix/ryuko-gameplay-combat"]
   pull_request:
     branches: [main]
   workflow_dispatch:

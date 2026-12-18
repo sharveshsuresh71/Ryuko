@@ -3,6 +3,8 @@ import * as THREE from 'three'
 type PlayerController = {
   position: THREE.Vector3
   reset: () => void
+  dodge: () => boolean
+  isDodging: () => boolean
 }
 
 type WebPlayableOptions = {
@@ -12,6 +14,7 @@ type WebPlayableOptions = {
   player: PlayerController
   avatar: THREE.Group
   ground: (x: number, z: number) => number
+  blocks: (x:number,z:number,feetY?:number,eyeHeight?:number) => boolean
 }
 
 const style = `
@@ -23,6 +26,7 @@ const style = `
 .ryuko-meter{height:7px;background:#342d29;border-radius:10px;overflow:hidden;margin-top:7px}
 .ryuko-fill{height:100%;width:100%;background:linear-gradient(90deg,#9d2828,#e85a42);transition:width .15s}
 #ryuko-enemy-fill{background:linear-gradient(90deg,#8a1717,#ed8b45)}
+#ryuko-combat-state{color:#e8c98c;font-size:10px;letter-spacing:.12em;margin-top:5px;min-height:13px}
 #ryuko-objective{max-width:280px;text-align:right}
 #ryuko-objective strong{display:block;color:#e8c98c;letter-spacing:.12em;margin-bottom:4px}
 #ryuko-toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);padding:10px 16px;background:#090a0be8;border:1px solid #b18c4c;border-radius:6px;opacity:0;transition:opacity .2s;text-align:center;max-width:85vw}
@@ -37,7 +41,7 @@ const style = `
 `
 
 export function createWebPlayable(options: WebPlayableOptions) {
-  const { scene, canvas, player, avatar, ground } = options
+  const { scene, canvas, player, avatar, ground, blocks } = options
   const host = canvas.parentElement ?? document.body
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
 
@@ -59,11 +63,12 @@ export function createWebPlayable(options: WebPlayableOptions) {
         <div id="ryuko-objective-text">Hunt the demon beast in the valley.</div>
         <div id="ryuko-enemy-meter" style="margin-top:8px">DEMON BEAST · <span id="ryuko-enemy-text">100 / 100</span></div>
         <div class="ryuko-meter"><div id="ryuko-enemy-fill" class="ryuko-fill"></div></div>
+        <div id="ryuko-combat-state" aria-live="polite"></div>
       </section>
     </div>
     <div id="ryuko-toast" role="status" aria-live="polite">The hunt begins.</div>
     <div id="ryuko-bottom">
-      <div id="ryuko-help">WASD Move · Mouse Look · Click / F Attack · Space Jump · Shift Sprint · Esc Release Mouse</div>
+      <div id="ryuko-help">WASD Move · Mouse Look · Click / F Attack · Q Dodge · R Parry · E Mount/Use · Space Jump · Shift Sprint</div>
       <div id="ryuko-mobile">
         <div class="ryuko-pad">
           <button class="ryuko-btn" data-key="KeyW" style="grid-column:2">▲</button>
@@ -75,7 +80,9 @@ export function createWebPlayable(options: WebPlayableOptions) {
           <button class="ryuko-btn" data-key="Space">JUMP</button>
           <button class="ryuko-btn" data-attack="true">HIT</button>
           <button class="ryuko-btn" data-key="ShiftLeft">RUN</button>
-          <button class="ryuko-btn" data-key="KeyE">USE</button>
+          <button class="ryuko-btn" data-key="KeyE">MOUNT</button>
+          <button class="ryuko-btn" data-dodge="true">DODGE</button>
+          <button class="ryuko-btn" data-parry="true">PARRY</button>
         </div>
       </div>
     </div>`
@@ -87,6 +94,7 @@ export function createWebPlayable(options: WebPlayableOptions) {
   const enemyText = hud.querySelector<HTMLElement>('#ryuko-enemy-text')!
   const objective = hud.querySelector<HTMLElement>('#ryuko-objective-text')!
   const enemyMeter = hud.querySelector<HTMLElement>('#ryuko-enemy-meter')!
+  const combatState = hud.querySelector<HTMLElement>('#ryuko-combat-state')!
   const toast = hud.querySelector<HTMLElement>('#ryuko-toast')!
 
   let health = 100
@@ -95,6 +103,10 @@ export function createWebPlayable(options: WebPlayableOptions) {
   let attackCooldown = 0
   let attackWindow = 0
   let enemyAttackCooldown = 1.1
+  let enemyWindup = 0
+  let enemyStun = 0
+  let parryWindow = 0
+  let parryCooldown = 0
   let respawnTimer = 0
   let toastTimer = 0
   let defeated = false
@@ -182,16 +194,33 @@ export function createWebPlayable(options: WebPlayableOptions) {
     notify('A DEMON BEAST STIRS IN THE VALLEY')
   }
 
+  function dodge() {
+    if (disposed || respawnTimer > 0) return
+    if (player.dodge()) notify('RYUKO · EVASIVE STEP')
+  }
+
+  function parry() {
+    if (disposed || respawnTimer > 0 || parryCooldown > 0) return
+    parryWindow = .34
+    parryCooldown = .82
+    combatState.textContent = 'PARRY READY'
+  }
+
   function keyEvent(code: string, down: boolean) {
     const type = down ? 'keydown' : 'keyup'
-    window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }))
+    canvas.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }))
   }
 
   const buttons = [...hud.querySelectorAll<HTMLButtonElement>('[data-key]')]
   const cleanupButtons: Array<() => void> = []
   for (const button of buttons) {
     const code = button.dataset.key!
-    const down = (event: Event) => { event.preventDefault(); keyEvent(code, true) }
+    const down = (event: Event) => {
+      event.preventDefault()
+      const pointer = event as PointerEvent
+      if (button.setPointerCapture && pointer.pointerId !== undefined) button.setPointerCapture(pointer.pointerId)
+      keyEvent(code, true)
+    }
     const up = (event: Event) => { event.preventDefault(); keyEvent(code, false) }
     button.addEventListener('pointerdown', down)
     button.addEventListener('pointerup', up)
@@ -206,9 +235,17 @@ export function createWebPlayable(options: WebPlayableOptions) {
     })
   }
   const attackButton = hud.querySelector<HTMLButtonElement>('[data-attack]')!
+  const dodgeButton = hud.querySelector<HTMLButtonElement>('[data-dodge]')!
+  const parryButton = hud.querySelector<HTMLButtonElement>('[data-parry]')!
+  const mobileDodge = (event: Event) => { event.preventDefault(); dodge() }
+  const mobileParry = (event: Event) => { event.preventDefault(); parry() }
+  dodgeButton.addEventListener('pointerdown', mobileDodge)
+  parryButton.addEventListener('pointerdown', mobileParry)
   const mobileAttack = (event: Event) => { event.preventDefault(); attack() }
   attackButton.addEventListener('pointerdown', mobileAttack)
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.code === 'KeyQ') { if (!event.repeat) dodge(); return }
+    if (event.code === 'KeyR') { if (!event.repeat) parry(); return }
     if (event.code === 'KeyF' || event.code === 'KeyJ') {
       if (event.repeat) return
       attack()
@@ -228,12 +265,14 @@ export function createWebPlayable(options: WebPlayableOptions) {
     toastTimer = Math.max(0, toastTimer - dt)
     if (toastTimer === 0) toast.classList.remove('show')
     sword.rotation.z = THREE.MathUtils.damp(sword.rotation.z, -.42, 15, dt)
+    parryWindow = Math.max(0, parryWindow - dt)
+    parryCooldown = Math.max(0, parryCooldown - dt)
+    enemyStun = Math.max(0, enemyStun - dt)
     if (attackWindow > 0 && enemy && !defeated) {
       const toEnemy = new THREE.Vector3().subVectors(enemy.position, player.position)
-      const distance = toEnemy.length()
+      const distance = Math.hypot(toEnemy.x, toEnemy.z)
       const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), avatar.rotation.y)
-      toEnemy.y = 0
-      if (distance < 2.8 && toEnemy.lengthSq() > .001 && forward.dot(toEnemy.normalize()) > -.15) {
+      if (distance < 2.8 && distance > .001 && forward.dot(new THREE.Vector3(toEnemy.x,0,toEnemy.z).normalize()) > -.15) {
         attackWindow = 0
         takeEnemyHit()
       }
@@ -242,23 +281,60 @@ export function createWebPlayable(options: WebPlayableOptions) {
       const dx = player.position.x - enemy.position.x
       const dz = player.position.z - enemy.position.z
       const distance = Math.hypot(dx, dz)
-      if (distance > 1.65) {
-        const speed = 1.05
-        enemy.position.x += dx / Math.max(distance, .001) * speed * dt
-        enemy.position.z += dz / Math.max(distance, .001) * speed * dt
+      if (enemyStun <= 0 && distance > 1.75) {
+        const speed = distance > 8 ? 1.25 : .9
+        const stepX = dx / Math.max(distance, .001) * speed * dt
+        const stepZ = dz / Math.max(distance, .001) * speed * dt
+        const nextX = enemy.position.x + stepX
+        const nextZ = enemy.position.z + stepZ
+        if (nextX*nextX + nextZ*nextZ <= 104*104 && !blocks(nextX,nextZ,enemy.position.y,1.8)) {
+          enemy.position.x = nextX
+          enemy.position.z = nextZ
+        } else if (!blocks(nextX,enemy.position.z,enemy.position.y,1.8)) {
+          enemy.position.x = nextX
+        } else if (!blocks(enemy.position.x,nextZ,enemy.position.y,1.8)) {
+          enemy.position.z = nextZ
+        }
         enemy.position.y = ground(enemy.position.x, enemy.position.z)
         enemy.rotation.y = Math.atan2(dx, dz)
-      } else {
-        enemyAttackCooldown -= dt
-        if (enemyAttackCooldown <= 0) {
-          enemyAttackCooldown = 1.45
-          health = Math.max(0, health - 12)
-          updateHud()
-          notify('THE BEAST STRIKES · DODGE OR COUNTER')
-          if (health <= 0) {
-            respawnTimer = 2
-            notify('RYUKO FALLEN · RETURNING TO THE HUNT')
+      }
+      if (enemyStun > 0) {
+        combatState.textContent = 'DEMON STAGGERED'
+      } else if (enemyWindup > 0) {
+        enemyWindup = Math.max(0, enemyWindup - dt)
+        combatState.textContent = 'INCOMING STRIKE · Q DODGE / R PARRY'
+        if (enemyWindup === 0 && distance < 2.35) {
+          if (player.isDodging()) {
+            enemyStun = .45
+            enemyAttackCooldown = .9
+            combatState.textContent = 'PERFECT DODGE · COUNTER WINDOW'
+            notify('PERFECT DODGE · THE STRIKE MISSED')
+          } else if (parryWindow > 0) {
+            enemyStun = 1.15
+            enemyAttackCooldown = .75
+            parryWindow = 0
+            combatState.textContent = 'PERFECT PARRY · COUNTER'
+            enemyHealth = Math.max(0, enemyHealth - 20)
+            updateHud()
+            if (enemyHealth <= 0) takeEnemyHit()
+            else notify('PERFECT PARRY · DEMON STAGGERED')
+          } else {
+            health = Math.max(0, health - 12)
+            updateHud()
+            notify('THE BEAST STRIKES · DODGE OR PARRY')
+            if (health <= 0) {
+              respawnTimer = 2
+              notify('RYUKO FALLEN · RETURNING TO THE HUNT')
+            }
           }
+        }
+      } else {
+        combatState.textContent = ''
+        enemyAttackCooldown -= dt
+        if (distance <= 2.15 && enemyAttackCooldown <= 0) {
+          enemyAttackCooldown = 1.5
+          enemyWindup = .58
+          combatState.textContent = 'BEAST PREPARING STRIKE'
         }
       }
     }
@@ -267,6 +343,10 @@ export function createWebPlayable(options: WebPlayableOptions) {
       if (respawnTimer <= 0) {
         player.reset()
         health = 65
+        enemyWindup = 0
+        enemyStun = 0
+        parryWindow = 0
+        enemyAttackCooldown = .9
         updateHud()
         notify('RYUKO RISES · KEEP FIGHTING')
       }
@@ -278,6 +358,8 @@ export function createWebPlayable(options: WebPlayableOptions) {
     window.removeEventListener('keydown', onKeyDown)
     canvas.removeEventListener('pointerdown', onPointerDown)
     attackButton.removeEventListener('pointerdown', mobileAttack)
+    dodgeButton.removeEventListener('pointerdown', mobileDodge)
+    parryButton.removeEventListener('pointerdown', mobileParry)
     cleanupButtons.forEach(fn => fn())
     avatar.remove(sword)
     hud.remove()
