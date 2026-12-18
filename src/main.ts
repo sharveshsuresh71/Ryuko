@@ -4,7 +4,7 @@ import { createValley } from './valley'
 import { createMountains } from './mountains'
 import { createWater } from './water'
 import { createGrass } from './grass'
-import { createPlayer } from './player'
+import { createPlayer, type RideInput } from './player'
 import { createSound } from './sound'
 import { loadModel, placeModels, type ModelInstance } from './models'
 import { createWebPlayable } from './webPlayable'
@@ -217,69 +217,48 @@ class HorseMount {
     console.log('Rider dismounted from black horse')
   }
 
-  // Update horse state each frame
-  public update(delta: number): void {
+  public mounted = false
+  public heading = 0
+
+  // The player controller owns the shared position and movement input.
+  public update(delta: number, input: RideInput, ground: (x:number,z:number)=>number): number | undefined {
     const dt = Math.max(0, Math.min(delta, 0.05))
     this.elapsed += dt
-
-    // Update animation based on state
-    switch (this.state) {
-      case HorseState.IDLE:
-        this.speed = 0
-        break
-      case HorseState.WALK:
-        this.speed = 8
-        this.direction.set(Math.cos(this.elapsed * 0.5), 0, Math.sin(this.elapsed * 0.5))
-        // Walk animation - leg movement
-        if (this.horseGroup.children.length > 0) {
-          const head = this.horseGroup.children[0]
-          if (head && head.children.length > 5) {
-            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 4) * 0.3
-            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 4 + Math.PI) * 0.3
-          }
-        }
-        break
-      case HorseState.TROT:
-        this.speed = 15
-        if (this.horseGroup.children.length > 0) {
-          const head = this.horseGroup.children[0]
-          if (head && head.children.length > 5) {
-            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 6) * 0.5
-            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 6 + Math.PI) * 0.5
-          }
-        }
-        break
-      case HorseState.GALLOP:
-        this.speed = 25
-        if (this.horseGroup.children.length > 0) {
-          const head = this.horseGroup.children[0]
-          if (head && head.children.length > 5) {
-            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 8) * 0.8
-            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 8 + Math.PI) * 0.8
-          }
-        }
-        break
-      case HorseState.JUMP:
-        this.speed = 30
-        if (this.horseGroup.children.length > 0) {
-          this.horseGroup.position.y = 0.5 + Math.sin(this.elapsed * 10) * 2
-        }
-        break
-    }
-
-    // Move horse forward
-    this.horseGroup.position.addScaledVector(this.direction, this.speed * dt)
-
-    // Keep horse grounded
-    if (this.horseGroup.position.y < 0.5) {
-      this.horseGroup.position.y = 0.5
-      if (this.state === HorseState.JUMP) {
+    if (input.interact && input.active) {
+      if (!this.mounted && Math.hypot(input.position.x-this.horseGroup.position.x,input.position.z-this.horseGroup.position.z) <= 3.2) {
+        this.mounted = true
+        this.heading = 0
+        this.horseGroup.position.copy(input.position)
         this.state = HorseState.WALK
+      } else if (this.mounted) {
+        this.mounted = false
+        this.state = HorseState.IDLE
+        return undefined
       }
     }
-
-    // Update armor visibility
-    this.horseArmor.visible = this.state !== HorseState.IDLE
+    if (!this.mounted) return undefined
+    if (!input.active) return this.heading
+    this.heading += input.steer * 1.9 * dt
+    const throttle = input.throttle
+    this.speed = throttle > .05 ? (Math.abs(throttle) > .9 ? 12 : 6) : throttle < -.05 ? -3.5 : 0
+    this.state = this.speed === 0 ? HorseState.IDLE : Math.abs(this.speed) > 8 ? HorseState.GALLOP : HorseState.WALK
+    const forward = new THREE.Vector3(Math.sin(this.heading),0,-Math.cos(this.heading))
+    input.position.addScaledVector(forward,this.speed*dt)
+    input.position.y = ground(input.position.x,input.position.z)
+    this.horseGroup.position.copy(input.position)
+    this.horseGroup.rotation.y = this.heading
+    const gait = this.speed === 0 ? 0 : Math.sin(this.elapsed * (Math.abs(this.speed)>8 ? 12 : 7)) * (Math.abs(this.speed)>8 ? .62 : .3)
+    const body = this.horseGroup.children[0]
+    if (body) {
+      body.rotation.z = gait * .08
+      const legs = body.children
+      if (legs.length > 5) {
+        ;(legs[4] as THREE.Mesh).rotation.z = gait
+        ;(legs[5] as THREE.Mesh).rotation.z = -gait
+      }
+    }
+    this.horseArmor.visible = this.mounted
+    return this.heading
   }
 }
 
@@ -291,35 +270,7 @@ const horseMount = new HorseMount()
 // ============================================================================
 
 // Update loop
-const update = (dt: number) => {
-  horseMount.update(dt)
-}
-
-// // Horse mount/dismount input - 'H' key
-canvas.addEventListener('keydown', (event: KeyboardEvent) => {
-  if (event.key === 'h' || event.key === 'H') {
-    if (horseMount.state === HorseState.IDLE) {
-      // Mount: find samurai in scene and mount it
-      scene.traverse((child: THREE.Object3D) => {
-        if (child instanceof THREE.Mesh && (child as any).userData?.isSamurai) {
-          const samurai = child as THREE.Mesh
-          horseMount.mount(samurai)
-          console.log('GAME NARRATIVE: Samurai finds a magnificent black stallion in the wild!')
-          console.log('GAME NARRATIVE: Samurai sneaks up on the horse and mounts it.')
-          console.log('GAME NARRATIVE: Armor gears click into place. Epic riding stance activated.')
-        }
-      })
-    } else {
-      // Dismount: find samurai in scene and dismount
-      scene.traverse((child: THREE.Object3D) => {
-        if (child instanceof THREE.Mesh && (child as any).userData?.isSamurai) {
-          const samurai = child as THREE.Mesh
-          horseMount.dismount(samurai)
-        }
-      })
-    }
-  }
-})
+const update = (_dt: number) => {}
 
 // ============================================================================
 // LOAD GLB MODELS WITH RIGGING
@@ -391,17 +342,6 @@ loadGiantSnake().then(() => {
 
 // Environment enhancement
 
-// Auto-mount horse after game starts
-setTimeout(() => {
-  scene.traverse((child: THREE.Object3D) => {
-    if (child instanceof THREE.Mesh && (child as any).userData?.isSamurai) {
-      if (horseMount.state === HorseState.IDLE) {
-        horseMount.mount(child as THREE.Mesh)
-      }
-    }
-  })
-}, 1000)
-
 // ============================================================================
 // RYUKO_BOOTSTRAP_V1
 // Build and commit the playable world before the first frame. Without this
@@ -409,7 +349,7 @@ setTimeout(() => {
 // remains on its loading overlay.
 const valley = part('valley', createValley, scene, renderer)
 scene.add(horseMount.horseGroup)
-horseMount.horseGroup.position.set(4, valley.ground(4, 6), 6)
+horseMount.horseGroup.position.set(2, valley.ground(2, 2), 2)
 view.ground = valley.ground
 view.collisions = valley.blocks
 
@@ -499,12 +439,13 @@ renderer.setAnimationLoop(() => {
   // The standalone renderer owns its frame loop; do not rely on the editor
   // bridge to tick player physics or deliver keyboard movement.
   const active = window.parent === window || bridge.getMode() === 'play'
-  player.update(dt, active)
+  player.update(dt, active, (input) => horseMount.update(input.dt, input, valley.ground))
   update(dt)
   webPlayable.update(dt)
   valley.update(player.position)
   playerAvatar.position.copy(player.position)
-  playerAvatar.rotation.y = camera.rotation.y
+  if (horseMount.mounted) playerAvatar.position.y += 1.45
+  playerAvatar.rotation.y = horseMount.mounted ? horseMount.heading : camera.rotation.y
   // Third-person follow camera: keep Ryuko visible instead of placing the
   // camera inside the character as the original first-person controller did.
   const yaw = camera.rotation.y
