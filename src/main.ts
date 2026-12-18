@@ -48,6 +48,7 @@ class HorseMount {
   // uniRig for horse
   public horseSkeleton: THREE.Skeleton | null = null
   public animationMixer: THREE.AnimationMixer | null = null
+  private elapsed = 0
 
   // Armor and gears
   public horseArmor: THREE.Group = new THREE.Group()
@@ -218,7 +219,8 @@ class HorseMount {
 
   // Update horse state each frame
   public update(delta: number): void {
-    const dt = delta
+    const dt = Math.max(0, Math.min(delta, 0.05))
+    this.elapsed += dt
 
     // Update animation based on state
     switch (this.state) {
@@ -226,41 +228,41 @@ class HorseMount {
         this.speed = 0
         break
       case HorseState.WALK:
-        this.speed = 8 * dt
-        this.direction.set(Math.cos(dt * 0.5), 0, Math.sin(dt * 0.5))
+        this.speed = 8
+        this.direction.set(Math.cos(this.elapsed * 0.5), 0, Math.sin(this.elapsed * 0.5))
         // Walk animation - leg movement
         if (this.horseGroup.children.length > 0) {
           const head = this.horseGroup.children[0]
           if (head && head.children.length > 5) {
-            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(dt * 4) * 0.3
-            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(dt * 4 + Math.PI) * 0.3
+            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 4) * 0.3
+            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 4 + Math.PI) * 0.3
           }
         }
         break
       case HorseState.TROT:
-        this.speed = 15 * dt
+        this.speed = 15
         if (this.horseGroup.children.length > 0) {
           const head = this.horseGroup.children[0]
           if (head && head.children.length > 5) {
-            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(dt * 6) * 0.5
-            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(dt * 6 + Math.PI) * 0.5
+            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 6) * 0.5
+            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 6 + Math.PI) * 0.5
           }
         }
         break
       case HorseState.GALLOP:
-        this.speed = 25 * dt
+        this.speed = 25
         if (this.horseGroup.children.length > 0) {
           const head = this.horseGroup.children[0]
           if (head && head.children.length > 5) {
-            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(dt * 8) * 0.8
-            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(dt * 8 + Math.PI) * 0.8
+            ;(head.children[4] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 8) * 0.8
+            ;(head.children[5] as THREE.Mesh).rotation.z = Math.sin(this.elapsed * 8 + Math.PI) * 0.8
           }
         }
         break
       case HorseState.JUMP:
-        this.speed = 30 * dt
+        this.speed = 30
         if (this.horseGroup.children.length > 0) {
-          this.horseGroup.position.y = 0.5 + Math.sin(dt * 10) * 2
+          this.horseGroup.position.y = 0.5 + Math.sin(this.elapsed * 10) * 2
         }
         break
     }
@@ -369,10 +371,23 @@ async function loadGiantSnake(): Promise<THREE.Group> {
 // ============================================================================
 
 // Load giant snake boss (procedural)
+// Do not dismiss the loading screen until the actual protagonist GLB has
+// either loaded or failed and the first world frame has rendered.
+let worldRendered = false
+let snakeReady = false
+let protagonistReady = false
+let gameReady = false
+function signalGameReady() {
+  if (gameReady || !worldRendered || !snakeReady || !protagonistReady) return
+  gameReady = true
+  document.dispatchEvent(new Event('game-ready'))
+}
+
 loadGiantSnake().then(() => {
   console.log('Giant snake boss loaded')
-  document.dispatchEvent(new Event('game-ready'))
-}).catch((e) => { console.error('Failed to load giant snake:', e); document.dispatchEvent(new Event('game-ready')) })
+  snakeReady = true
+  signalGameReady()
+}).catch((e) => { console.error('Failed to load giant snake:', e); snakeReady = true; signalGameReady() })
 
 // Environment enhancement
 
@@ -407,6 +422,7 @@ const player = part('player', createPlayer, scene, camera, canvas, valley.ground
 // A simple fallback remains visible until the detailed samurai GLB is ready.
 const playerAvatar = new THREE.Group()
 playerAvatar.name = 'RYUKO_PLAYER_CHARACTER'
+playerAvatar.userData.isSamurai = true
 const fallbackBody = new THREE.Mesh(
   new THREE.CapsuleGeometry(0.31, 0.92, 5, 10),
   new THREE.MeshStandardMaterial({ color: 0x20252c, roughness: 0.82 }),
@@ -442,12 +458,18 @@ void loadModel('samurai').then((model) => {
       node.receiveShadow = true
     }
   })
+  model.name = 'RYUKO_SAMURAI_GLB'
+  model.userData.isSamurai = true
   playerAvatar.add(model)
   fallbackBody.visible = false
   fallbackHead.visible = false
   detailedAvatar = model
+  protagonistReady = true
+  signalGameReady()
 }).catch((error) => {
   console.error('[RYUKO] Detailed player model failed; using visible fallback:', error)
+  protagonistReady = true
+  signalGameReady()
 })
 
 // Use the existing beast GLB as the first live enemy in the valley.
@@ -465,18 +487,12 @@ const bridge = commit(
   player,
   {},
   () => {},
-  (dt: number, playing: boolean) => {
-    // Standalone browser builds have no Summer editor Play button. Keep the
-    // controller active there; embedded editor sessions still obey Play mode.
-    const active = window.parent === window || playing
-    player.update(dt, active)
-    update(dt)
-  },
+  // The renderer loop below owns gameplay updates; do not step movement twice.
+  () => {},
 )
 
 const clock = new THREE.Clock()
 let elapsed = 0
-let gameReady = false
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05)
   elapsed += dt
@@ -504,10 +520,8 @@ renderer.setAnimationLoop(() => {
   grass.update(elapsed)
   water.update(player.waterDepth())
   renderer.render(scene, camera)
-  if (!gameReady) {
-    gameReady = true
-    document.dispatchEvent(new Event('game-ready'))
-  }
+  worldRendered = true
+  signalGameReady()
 })
 
 // Surface startup failures instead of leaving users with an unexplained spinner.

@@ -1,17 +1,17 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
 
 // Realistic character/enemy models loaded from GLB.
 // Summer Engine uses procedural geometry for buildings/props;
 // GLB models are loaded separately for characters and beasts.
-export type ModelKey = 'samurai' | 'beast' | 'snake' | 'katana' | 'shadowflame_samurai'
+export type ModelKey = 'samurai' | 'beast' | 'snake'
 
+const modelBase = `${import.meta.env.BASE_URL}assets/models/`
 const modelPath: Record<ModelKey, string> = {
-  samurai: '/assets/models/samurai.glb',
-  beast: '/assets/models/beast.glb',
-  snake: '/assets/models/snake.glb',
-  katana: '/assets/models/katana.glb',
-  shadowflame_samurai: '/assets/models/shadowflame_samurai.glb',
+  samurai: `${modelBase}samurai.glb`,
+  beast: `${modelBase}beast.glb`,
+  snake: `${modelBase}snake.glb`,
 }
 
 const loader = new GLTFLoader()
@@ -19,10 +19,10 @@ const cache = new Map<ModelKey, THREE.Group>()
 
 export async function loadModel(key: ModelKey): Promise<THREE.Group> {
   const cached = cache.get(key)
-  if (cached) return cached.clone()
+  if (cached) return cloneSkeleton(cached) as THREE.Group
 
   const gltf = await loader.loadAsync(modelPath[key])
-  const group = gltf.scene.clone() as THREE.Group
+  const group = gltf.scene
   group.traverse(child => {
     if (child instanceof THREE.Mesh) {
       child.castShadow = true
@@ -30,7 +30,7 @@ export async function loadModel(key: ModelKey): Promise<THREE.Group> {
     }
   })
   cache.set(key, group)
-  return group.clone()
+  return cloneSkeleton(group) as THREE.Group
 }
 
 export interface ModelInstance {
@@ -50,8 +50,7 @@ export async function placeModels(
 ): Promise<THREE.Group[]> {
   const groups: THREE.Group[] = []
   for (const inst of instances) {
-    const model = await loadModel(inst.key)
-    const group = model.clone()
+    const group = await loadModel(inst.key)
     group.position.set(inst.x, inst.y ?? 0, inst.z)
     group.rotation.y = inst.yaw ?? 0
     const s = inst.scale ?? 1
@@ -70,8 +69,6 @@ export function modelRadius(key: ModelKey): number {
     samurai: 0.6,
     beast: 1.2,
     snake: 0.5,
-    katana: 0.1,
-    shadowflame_samurai: 0.6,
   }
   return radii[key]
 }
@@ -81,8 +78,6 @@ export function modelHeight(key: ModelKey): number {
     samurai: 1.75,
     beast: 2.0,
     snake: 0.4,
-    katana: 0.8,
-    shadowflame_samurai: 1.8,
   }
   return heights[key]
 }
