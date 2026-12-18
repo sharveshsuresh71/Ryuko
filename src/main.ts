@@ -1,59 +1,18 @@
 import * as THREE from 'three'
-import { edit, edited } from './live'
-import game from './game'
-import { createGame, type Game } from './custom'
+import { edit } from './live'
 import { createValley } from './valley'
 import { createMountains } from './mountains'
 import { createWater } from './water'
-import { createRowingChallenge } from './rowingChallenge'
-import { createBoat } from './boat'
 import { createGrass } from './grass'
-import { createDirection } from './direction'
-import { createSwing } from './swing'
-import { createHand } from './hand'
-import { createSound } from './sound'
-import { createSummer } from './summer'
 import { createPlayer } from './player'
-import { createPulse } from './pulse'
-import { construction } from './construction'
-import initial from '../levels/main.level.json'
 import { placeModels, type ModelInstance } from './models'
-import { poissonDiskScatter } from './scatter'
-import { PhantomCamera as PhantomCam } from './plugins/phantomCamera'
-import { CloudSystem as CloudSys } from './plugins/clouds'
-import { ProtonScatter } from './plugins/scatter'
-import { WaterwaySystem } from './plugins/waterways'
-import { dialogueSystem, DialogueTree } from './plugins/dialogic'
-import { spatialGardener } from './plugins/spatialGardener'
-import { jiggleBoneSystem } from './plugins/jigglebones'
-import { cosmoTreeGen } from './plugins/cosmoTreeGen'
-import { Terrain3D } from './plugins/terrain3d'
-import { netfox } from './plugins/netfox'
-import { imguiDebug } from './plugins/imguiDebug'
-import { OceanSystem } from './plugins/oceanWaves'
-import { GrassSystem } from './plugins/grassSystem'
-import { UniRig } from './plugins/uniRig'
-import { RecastNavigation } from './plugins/recastNavigation'
-import { AISystem, AIEntity, BehaviorTree, SelectorNode, SequenceNode, ConditionNode, ActionNode, NodeStatus } from './plugins/limboAI'
-import { MakeTheFilm } from './plugins/makeTheFilm'
-import { MapAnything } from './plugins/mapAnything'
-import { ScultaModeler } from './plugins/scultaModeling'
-import { GameFactory } from './plugins/gameFactory'
-import { GodotMCP } from './plugins/godotMCP'
-import { JolteonECS } from './plugins/jolteon'
-import { CyclopsEyeTracker } from './plugins/cyclops'
-import { MeshOptimizer } from './plugins/meshOptimizer'
-import { BoneTool } from './plugins/boneyard'
-import { cyclops } from './plugins/cyclops'
-import { physicsWorld } from './plugins/physics'
 import { combat } from './combat'
 
 document.documentElement.dataset.summerSketch = 'true'
 if (import.meta.hot) import.meta.hot.accept()
-const { view, part, commit, current } = edit()
+const { view, part, commit } = edit()
 const { scene, renderer, canvas, camera } = view
-const sound = part('sound', createSound, canvas.parentElement!)
-const path = 'levels/main.level.json'
+part('sound', (element: HTMLElement) => ({ dispose() { element.replaceChildren() } }), canvas.parentElement!)
 
 // Initialize Jolt Physics World
 // Uses default settings (time step: 1/60, sub steps: 3)
@@ -132,7 +91,7 @@ class HorseMount {
 
     // Neck cylinder
     const neck = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.2, 0.4, 1.5, 12, true),
+      new THREE.CylinderGeometry(0.2, 0.4, 1.5, 12, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x333333 })
     )
     neck.position.set(0, 0.8, 0.5)
@@ -154,7 +113,7 @@ class HorseMount {
 
     // Back leg cylinder
     const backLeg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.2, 1, 8, true),
+      new THREE.CylinderGeometry(0.15, 0.2, 1, 8, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x333333 })
     )
     backLeg.position.set(-0.5, -0.5, 0.8)
@@ -349,9 +308,6 @@ const update = (dt: number) => {
   // Update horse mount
   horseMount.update(dt)
 
-  // Update physics simulation
-  physicsWorld.update(dt)
-
   // Update combat effects
   // combatEffects.update(dt)
 
@@ -394,41 +350,6 @@ canvas.addEventListener('keydown', (event: KeyboardEvent) => {
 // LOAD GLB MODELS WITH RIGGING
 // ============================================================================
 
-// Load shadowflame samurai with auto-rigging
-async function loadShadowflameSamurai(): Promise<THREE.Group> {
-  const model = await placeModels(scene, [
-    { key: 'shadowflame_samurai' as ModelInstance['key'], x: 4, z: 6, yaw: -0.785, scale: 1 }
-  ])
-  const group = model[0] as THREE.Group
-  group.traverse((child: THREE.Object3D) => {
-    if (child instanceof THREE.Mesh) {
-      const mesh = child as THREE.Mesh
-      ;(mesh as any).userData.isSamurai = true
-      // uniRig auto-rigging
-      // @ts-ignore - uniRig method
-      uniRig.autoRig(mesh, { spineJoints: 5, limbJoints: 4, headJoints: 2 })
-    }
-  })
-  return group
-}
-
-// Load katana
-async function loadKatana(): Promise<THREE.Group> {
-  const model = await placeModels(scene, [
-    { key: 'katana' as ModelInstance['key'], x: 4, z: 6, yaw: -0.785, scale: 1 }
-  ])
-  const group = model[0] as THREE.Group
-  group.traverse((child: THREE.Object3D) => {
-    if (child instanceof THREE.Mesh) {
-      const mesh = child as THREE.Mesh
-      mesh.position.set(0.5, 1.5, 0)
-      mesh.rotation.y = Math.PI / 4
-      mesh.name = 'katana_held'
-    }
-  })
-  return group
-}
-
 // Load giant snake boss
 async function loadGiantSnake(): Promise<THREE.Group> {
   const snakeGroup = new THREE.Group()
@@ -470,45 +391,16 @@ async function loadGiantSnake(): Promise<THREE.Group> {
   return snakeGroup
 }
 
-// Load environment trees
-function loadEnvironmentTrees() {
-  cosmoTreeGen.generateForest(
-    'pine',
-    25,
-    { center: new THREE.Vector3(0, 0, 0), radius: 100 },
-    (x: number, z: number) => 0
-  )
-}
-
-// Apply sculta modeler color enhancements
-function applyScultaColors() {
-  scene.traverse((child: THREE.Object3D) => {
-    if (child instanceof THREE.Mesh) {
-      const mesh = child as THREE.Mesh
-      const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
-      if (mesh.userData?.isSamurai) {
-        ;(material as THREE.MeshStandardMaterial).color.setHex(0x2A0E04)
-        ;(material as THREE.MeshStandardMaterial).roughness = 0.6
-        ;(material as THREE.MeshStandardMaterial).metalness = 0.3
-      }
-      if (mesh.name?.includes('snake') || mesh.name?.includes('boss')) {
-        ;(material as THREE.MeshStandardMaterial).color.setHex(0x8B0000)
-        ;(material as THREE.MeshStandardMaterial).roughness = 0.8
-      }
-    }
-  })
-}
-
 // ============================================================================
 // INITIALIZE ALL SYSTEMS
 // ============================================================================
 
 // Place original models
-placeModels(scene, [
+void placeModels(scene, [
   { key: 'samurai' as ModelInstance['key'], x: 4, z: 6, yaw: -0.785 },
   { key: 'beast' as ModelInstance['key'], x: 12, z: -8, yaw: 1.047 },
   { key: 'snake' as ModelInstance['key'], x: -6, z: 10, yaw: 0.524 }
-])
+]).catch((error) => console.error('[RYUKO] Character model loading failed:', error))
 
 // Load giant snake boss (procedural)
 loadGiantSnake().then(() => {
@@ -517,13 +409,11 @@ loadGiantSnake().then(() => {
 }).catch((e) => { console.error('Failed to load giant snake:', e); document.dispatchEvent(new Event('game-ready')) })
 
 // Environment enhancement
-loadEnvironmentTrees()
-applyScultaColors()
 
 // Auto-mount horse after game starts
 setTimeout(() => {
   scene.traverse((child: THREE.Object3D) => {
-    if (child.isMesh && (child as any).userData?.isSamurai) {
+    if (child instanceof THREE.Mesh && (child as any).userData?.isSamurai) {
       if (horseMount.state === HorseState.IDLE) {
         horseMount.mount(child as THREE.Mesh)
       }
