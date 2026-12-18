@@ -1,0 +1,64 @@
+name: Ryuko repair checks
+
+on:
+  push:
+    branches: [main, "fix/ryuko-repair-work"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ryuko-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: TypeScript check
+        run: bun run typecheck
+      - name: Production build
+        if: always()
+        run: bun run build
+      - name: Verify deploy entry points
+        if: always()
+        run: |
+          test -s dist/index.html
+          test -s dist/assets
+          test -s dist/assets/models/samurai.glb
+          test -s dist/assets/models/beast.glb
+          test -s dist/assets/models/snake.glb
+          echo "Production output and required character assets generated."
+      - name: HTTP smoke test production preview
+        if: always()
+        run: |
+          bun run preview -- --host 127.0.0.1 --port 4173 > /tmp/ryuko-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ -o /tmp/ryuko-index.html; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/ryuko-index.html
+          asset=$(grep -oE 'src="[^"]+\.js"' /tmp/ryuko-index.html | head -n 1 | cut -d '"' -f 2)
+          test -n "$asset"
+          curl --fail --silent "http://127.0.0.1:4173/$asset" -o /tmp/ryuko-app.js
+          test -s /tmp/ryuko-app.js
+          for model in samurai beast snake; do
+            curl --fail --silent --output /dev/null "http://127.0.0.1:4173/assets/models/$model.glb"
+          done
+          echo "Production preview serves HTML, JS bundle and all three character models."
