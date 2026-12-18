@@ -14,6 +14,10 @@ import { createHand } from './hand'
 import { createSound } from './sound'
 import { createSummer } from './summer'
 import { createPlayer } from './player'
+import { createValley } from './valley'
+import { createMountains } from './mountains'
+import { createWater } from './water'
+import { createGrass } from './grass'
 import { createPulse } from './pulse'
 import { construction } from './construction'
 import initial from '../levels/main.level.json'
@@ -543,3 +547,36 @@ function triggerKillCam(bossFight: combat.BossFight): void {
     console.log('Kill cam complete - boss death scene visible')
   }, 3000)
 }
+
+// ============================================================================
+// WORLD, PLAYER, CAMERA AND RENDER LOOP
+// Without commit() the scene is rolled back once this module finishes loading,
+// and without a render loop nothing is drawn. This wires the world in and starts drawing.
+// ============================================================================
+const valley = part('valley', createValley, scene, renderer)
+view.ground = valley.ground
+view.collisions = (x: number, z: number, feetY?: number, eyeHeight?: number) => valley.blocks(x, z, feetY, eyeHeight)
+const mountains = part('mountains', createMountains, scene)
+const water = part('water', createWater, scene, renderer, camera)
+const grass = part('grass', createGrass, scene, valley.ground)
+const player = part('player', createPlayer, scene, camera, canvas, valley.ground, view.blocks)
+
+const spawnY = valley.ground(0, 8) + 1.7
+camera.position.set(0, spawnY, 8)
+camera.lookAt(0, spawnY, 0)
+
+commit(player, {}, () => {}, (dt: number) => update(dt))
+
+const clock = new THREE.Clock()
+let elapsed = 0
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05)
+  elapsed += dt
+  update(dt)
+  player.update(dt, true)
+  valley.update(player.position)
+  mountains.update(elapsed)
+  grass.update(elapsed)
+  water.update(elapsed)
+  renderer.render(scene, camera)
+})
