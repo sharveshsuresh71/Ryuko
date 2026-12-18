@@ -7,7 +7,7 @@ import { createGrass } from './grass'
 import { createPlayer } from './player'
 import { createSound } from './sound'
 import { loadModel, placeModels, type ModelInstance } from './models'
-import { combat } from './combat'
+import { createWebPlayable } from './webPlayable'
 
 document.documentElement.dataset.summerSketch = 'true'
 if (import.meta.hot) import.meta.hot.accept()
@@ -288,40 +288,12 @@ const horseMount = new HorseMount()
 // COMBAT AND GAME SYSTEMS
 // ============================================================================
 
-// Initialize combat system
-const bossFight = new combat.BossFight('demon_god', 100, 'boss_demon', new THREE.Vector3(0, 2, 0))
-bossFight.onDefeated = (boss) => {
-  console.log('Boss defeated:', boss.displayName)
-  triggerKillCam(bossFight)
-}
-
-// Initialize player weapon
-const playerWeapon = new combat.Weapon(combat.katana)
-
 // Update loop
-let t = 0
 const update = (dt: number) => {
-  t += dt
-
-  // Update weapon swing
-  playerWeapon.updateSwing(dt)
-
-  // Update horse mount
   horseMount.update(dt)
-
-  // Update combat effects
-  // combatEffects.update(dt)
-
-  // Update water
-  // waterMesh.position.y = WATER_LEVEL + 0.03 * sin(t * 0.6)
 }
 
-// Input handling - weapon swing
-canvas.addEventListener('pointerdown', () => {
-  playerWeapon.startSwing()
-})
-
-// Horse mount/dismount input - 'H' key
+// // Horse mount/dismount input - 'H' key
 canvas.addEventListener('keydown', (event: KeyboardEvent) => {
   if (event.key === 'h' || event.key === 'H') {
     if (horseMount.state === HorseState.IDLE) {
@@ -396,12 +368,6 @@ async function loadGiantSnake(): Promise<THREE.Group> {
 // INITIALIZE ALL SYSTEMS
 // ============================================================================
 
-// Place original models
-void placeModels(scene, [
-  { key: 'beast' as ModelInstance['key'], x: 12, z: -8, yaw: 1.047 },
-  { key: 'snake' as ModelInstance['key'], x: -6, z: 10, yaw: 0.524 }
-]).catch((error) => console.error('[RYUKO] Character model loading failed:', error))
-
 // Load giant snake boss (procedural)
 loadGiantSnake().then(() => {
   console.log('Giant snake boss loaded')
@@ -422,18 +388,6 @@ setTimeout(() => {
 }, 1000)
 
 // ============================================================================
-// KILL CAM / BOSS PERSPECTIVE FUNCTION
-// ============================================================================
-
-function triggerKillCam(bossFight: combat.BossFight): void {
-  const killCam = new combat.BossPerspectiveCamera(bossFight.boss!, camera)
-  killCam.activate()
-  setTimeout(() => {
-    killCam.deactivate()
-    console.log('Kill cam complete - boss death scene visible')
-  }, 3000)
-}
-
 // RYUKO_BOOTSTRAP_V1
 // Build and commit the playable world before the first frame. Without this
 // transaction the Summer bridge rolls back the draft scene and the page
@@ -467,6 +421,14 @@ fallbackHead.position.y = 1.62
 fallbackHead.castShadow = true
 playerAvatar.add(fallbackBody, fallbackHead)
 scene.add(playerAvatar)
+const webPlayable = createWebPlayable({
+  scene,
+  camera,
+  canvas,
+  player,
+  avatar: playerAvatar,
+  ground: valley.ground,
+})
 let detailedAvatar: THREE.Group | undefined
 void loadModel('samurai').then((model) => {
   const bounds = new THREE.Box3().setFromObject(model)
@@ -487,6 +449,13 @@ void loadModel('samurai').then((model) => {
 }).catch((error) => {
   console.error('[RYUKO] Detailed player model failed; using visible fallback:', error)
 })
+
+// Use the existing beast GLB as the first live enemy in the valley.
+void placeModels(scene, [
+  { key: 'beast' as ModelInstance['key'], x: 9, z: -5, yaw: 1.047 },
+]).then(([beast]) => {
+  if (beast) webPlayable.setEnemy(beast)
+}).catch((error) => console.error('[RYUKO] Enemy model loading failed:', error))
 
 const initialEye = valley.ground(0, 8) + 1.62
 camera.position.set(0, initialEye, 8)
@@ -516,6 +485,7 @@ renderer.setAnimationLoop(() => {
   const active = window.parent === window || bridge.getMode() === 'play'
   player.update(dt, active)
   update(dt)
+  webPlayable.update(dt)
   valley.update(player.position)
   playerAvatar.position.copy(player.position)
   playerAvatar.rotation.y = camera.rotation.y
