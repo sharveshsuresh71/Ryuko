@@ -4,14 +4,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 // Realistic character/enemy models loaded from GLB.
 // Summer Engine uses procedural geometry for buildings/props;
 // GLB models are loaded separately for characters and beasts.
-export type ModelKey = 'samurai' | 'beast' | 'snake' | 'katana' | 'shadowflame_samurai'
+export type ModelKey = 'samurai' | 'beast' | 'snake'
 
+const modelBase = `${import.meta.env.BASE_URL}assets/models/`
 const modelPath: Record<ModelKey, string> = {
-  samurai: '/assets/models/samurai.glb',
-  beast: '/assets/models/beast.glb',
-  snake: '/assets/models/snake.glb',
-  katana: '/assets/models/katana.glb',
-  shadowflame_samurai: '/assets/models/shadowflame_samurai.glb',
+  samurai: `${modelBase}samurai.glb`,
+  beast: `${modelBase}beast.glb`,
+  snake: `${modelBase}snake.glb`,
 }
 
 const loader = new GLTFLoader()
@@ -70,8 +69,6 @@ export function modelRadius(key: ModelKey): number {
     samurai: 0.6,
     beast: 1.2,
     snake: 0.5,
-    katana: 0.1,
-    shadowflame_samurai: 0.6,
   }
   return radii[key]
 }
@@ -81,8 +78,6 @@ export function modelHeight(key: ModelKey): number {
     samurai: 1.75,
     beast: 2.0,
     snake: 0.4,
-    katana: 0.8,
-    shadowflame_samurai: 1.8,
   }
   return heights[key]
 }
