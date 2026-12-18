@@ -451,7 +451,7 @@ export function createPlayer(
     placeCamera()
   }
   return {
-    position, update, dodge, captured, walking, swimming, waterDepth, underwater, flying: () => flight,
+    position, update, dodge, isDodging: () => dodgeTime > 0, captured, walking, swimming, waterDepth, underwater, flying: () => flight,
     riding: () => rideHeading !== undefined, snapshot, restore, reset,
     cast() { if (playing) kick = .019 },
     dispose(keepLock = false) {
