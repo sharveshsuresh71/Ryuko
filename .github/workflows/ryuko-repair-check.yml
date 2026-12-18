@@ -30,8 +30,10 @@ jobs:
       - name: TypeScript check
         run: bun run typecheck
       - name: Production build
+        if: always()
         run: bun run build
       - name: Verify deploy entry points
+        if: always()
         run: |
           test -s dist/index.html
           test -s dist/assets
