@@ -221,7 +221,7 @@ class HorseMount {
   public heading = 0
 
   // The player controller owns the shared position and movement input.
-  public update(delta: number, input: RideInput, ground: (x:number,z:number)=>number): number | undefined {
+  public update(delta: number, input: RideInput, ground: (x:number,z:number)=>number, blocks: (x:number,z:number,feetY?:number,eyeHeight?:number)=>boolean): number | undefined {
     const dt = Math.max(0, Math.min(delta, 0.05))
     this.elapsed += dt
     if (input.interact && input.active) {
@@ -243,8 +243,13 @@ class HorseMount {
     this.speed = throttle > .05 ? (Math.abs(throttle) > .9 ? 12 : 6) : throttle < -.05 ? -3.5 : 0
     this.state = this.speed === 0 ? HorseState.IDLE : Math.abs(this.speed) > 8 ? HorseState.GALLOP : HorseState.WALK
     const forward = new THREE.Vector3(Math.sin(this.heading),0,-Math.cos(this.heading))
-    input.position.addScaledVector(forward,this.speed*dt)
-    input.position.y = ground(input.position.x,input.position.z)
+    const candidate = input.position.clone().addScaledVector(forward,this.speed*dt)
+    candidate.y = ground(candidate.x,candidate.z)
+    if (candidate.x*candidate.x + candidate.z*candidate.z <= 104*104 && !blocks(candidate.x,candidate.z,candidate.y,1.8)) {
+      input.position.copy(candidate)
+    } else {
+      this.speed = 0
+    }
     this.horseGroup.position.copy(input.position)
     this.horseGroup.rotation.y = this.heading
     const gait = this.speed === 0 ? 0 : Math.sin(this.elapsed * (Math.abs(this.speed)>8 ? 12 : 7)) * (Math.abs(this.speed)>8 ? .62 : .3)
@@ -439,7 +444,7 @@ renderer.setAnimationLoop(() => {
   // The standalone renderer owns its frame loop; do not rely on the editor
   // bridge to tick player physics or deliver keyboard movement.
   const active = window.parent === window || bridge.getMode() === 'play'
-  player.update(dt, active, (input) => horseMount.update(input.dt, input, valley.ground))
+  player.update(dt, active, (input) => horseMount.update(input.dt, input, valley.ground, view.blocks))
   update(dt)
   webPlayable.update(dt)
   valley.update(player.position)
@@ -450,13 +455,15 @@ renderer.setAnimationLoop(() => {
   // camera inside the character as the original first-person controller did.
   const yaw = camera.rotation.y
   const pitch = camera.rotation.x
-  const followDistance = 4.4 * Math.cos(pitch)
+  const followDistance = (horseMount.mounted ? 5.2 : 4.4) * Math.cos(pitch)
+  const cameraHeight = horseMount.mounted ? 3.05 : 1.65
+  const targetHeight = horseMount.mounted ? 2.55 : 1.15
   camera.position.set(
     player.position.x + Math.sin(yaw) * followDistance,
-    player.position.y + 1.65 + Math.sin(pitch) * 4.4,
+    player.position.y + cameraHeight + Math.sin(pitch) * (horseMount.mounted ? 5.2 : 4.4),
     player.position.z + Math.cos(yaw) * followDistance,
   )
-  camera.lookAt(player.position.x, player.position.y + 1.15, player.position.z)
+  camera.lookAt(player.position.x, player.position.y + targetHeight, player.position.z)
   mountains.update(elapsed)
   grass.update(elapsed)
   water.update(player.waterDepth())
