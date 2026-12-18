@@ -205,14 +205,19 @@ export function createWebPlayable(options: WebPlayableOptions) {
 
   function keyEvent(code: string, down: boolean) {
     const type = down ? 'keydown' : 'keyup'
-    window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }))
+    canvas.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }))
   }
 
   const buttons = [...hud.querySelectorAll<HTMLButtonElement>('[data-key]')]
   const cleanupButtons: Array<() => void> = []
   for (const button of buttons) {
     const code = button.dataset.key!
-    const down = (event: Event) => { event.preventDefault(); keyEvent(code, true) }
+    const down = (event: Event) => {
+      event.preventDefault()
+      const pointer = event as PointerEvent
+      if (button.setPointerCapture && pointer.pointerId !== undefined) button.setPointerCapture(pointer.pointerId)
+      keyEvent(code, true)
+    }
     const up = (event: Event) => { event.preventDefault(); keyEvent(code, false) }
     button.addEventListener('pointerdown', down)
     button.addEventListener('pointerup', up)
