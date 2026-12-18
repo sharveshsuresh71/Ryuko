@@ -5,6 +5,7 @@ import { createMountains } from './mountains'
 import { createWater } from './water'
 import { createGrass } from './grass'
 import { createPlayer } from './player'
+import { createSound } from './sound'
 import { placeModels, type ModelInstance } from './models'
 import { combat } from './combat'
 
@@ -12,7 +13,7 @@ document.documentElement.dataset.summerSketch = 'true'
 if (import.meta.hot) import.meta.hot.accept()
 const { view, part, commit } = edit()
 const { scene, renderer, canvas, camera } = view
-part('sound', (element: HTMLElement) => ({ dispose() { element.replaceChildren() } }), canvas.parentElement!)
+part('sound', createSound, canvas.parentElement!)
 
 // Initialize Jolt Physics World
 // Uses default settings (time step: 1/60, sub steps: 3)
@@ -439,6 +440,8 @@ function triggerKillCam(bossFight: combat.BossFight): void {
 // transaction the Summer bridge rolls back the draft scene and the page
 // remains on its loading overlay.
 const valley = part('valley', createValley, scene, renderer)
+scene.add(horseMount.horseGroup)
+horseMount.horseGroup.position.set(4, valley.ground(4, 6), 6)
 view.ground = valley.ground
 view.collisions = valley.blocks
 
