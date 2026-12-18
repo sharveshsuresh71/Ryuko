@@ -13,6 +13,7 @@ type WebPlayableOptions = {
   player: PlayerController
   avatar: THREE.Group
   ground: (x: number, z: number) => number
+  blocks: (x:number,z:number,feetY?:number,eyeHeight?:number) => boolean
 }
 
 const style = `
@@ -39,7 +40,7 @@ const style = `
 `
 
 export function createWebPlayable(options: WebPlayableOptions) {
-  const { scene, canvas, player, avatar, ground } = options
+  const { scene, canvas, player, avatar, ground, blocks } = options
   const host = canvas.parentElement ?? document.body
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
 
@@ -277,8 +278,18 @@ export function createWebPlayable(options: WebPlayableOptions) {
       const distance = Math.hypot(dx, dz)
       if (enemyStun <= 0 && distance > 1.75) {
         const speed = distance > 8 ? 1.25 : .9
-        enemy.position.x += dx / Math.max(distance, .001) * speed * dt
-        enemy.position.z += dz / Math.max(distance, .001) * speed * dt
+        const stepX = dx / Math.max(distance, .001) * speed * dt
+        const stepZ = dz / Math.max(distance, .001) * speed * dt
+        const nextX = enemy.position.x + stepX
+        const nextZ = enemy.position.z + stepZ
+        if (nextX*nextX + nextZ*nextZ <= 104*104 && !blocks(nextX,nextZ,enemy.position.y,1.8)) {
+          enemy.position.x = nextX
+          enemy.position.z = nextZ
+        } else if (!blocks(nextX,enemy.position.z,enemy.position.y,1.8)) {
+          enemy.position.x = nextX
+        } else if (!blocks(enemy.position.x,nextZ,enemy.position.y,1.8)) {
+          enemy.position.z = nextZ
+        }
         enemy.position.y = ground(enemy.position.x, enemy.position.z)
         enemy.rotation.y = Math.atan2(dx, dz)
       }
