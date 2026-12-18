@@ -561,7 +561,7 @@ const initialEye = valley.ground(0, 8) + 1.62
 camera.position.set(0, initialEye, 8)
 camera.lookAt(0, initialEye, 0)
 
-const bridge = commit(
+commit(
   player,
   {},
   () => {},
@@ -573,6 +573,7 @@ const bridge = commit(
 
 const clock = new THREE.Clock()
 let elapsed = 0
+let gameReady = false
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05)
   elapsed += dt
@@ -581,8 +582,8 @@ renderer.setAnimationLoop(() => {
   grass.update(elapsed)
   water.update(elapsed)
   renderer.render(scene, camera)
-  if (!window.__ryukoReady) {
-    window.__ryukoReady = true
+  if (!gameReady) {
+    gameReady = true
     document.dispatchEvent(new Event('game-ready'))
   }
 })
