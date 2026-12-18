@@ -6,7 +6,7 @@ import { createWater } from './water'
 import { createGrass } from './grass'
 import { createPlayer } from './player'
 import { createSound } from './sound'
-import { placeModels, type ModelInstance } from './models'
+import { loadModel, placeModels, type ModelInstance } from './models'
 import { combat } from './combat'
 
 document.documentElement.dataset.summerSketch = 'true'
@@ -398,7 +398,6 @@ async function loadGiantSnake(): Promise<THREE.Group> {
 
 // Place original models
 void placeModels(scene, [
-  { key: 'samurai' as ModelInstance['key'], x: 4, z: 6, yaw: -0.785 },
   { key: 'beast' as ModelInstance['key'], x: 12, z: -8, yaw: 1.047 },
   { key: 'snake' as ModelInstance['key'], x: -6, z: 10, yaw: 0.524 }
 ]).catch((error) => console.error('[RYUKO] Character model loading failed:', error))
@@ -450,6 +449,45 @@ const water = part('water', createWater, scene, renderer, camera)
 const grass = part('grass', createGrass, scene, valley.ground)
 const player = part('player', createPlayer, scene, camera, canvas, valley.ground, view.blocks)
 
+// The controller is camera-based, so give it a visible in-world character.
+// A simple fallback remains visible until the detailed samurai GLB is ready.
+const playerAvatar = new THREE.Group()
+playerAvatar.name = 'RYUKO_PLAYER_CHARACTER'
+const fallbackBody = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.31, 0.92, 5, 10),
+  new THREE.MeshStandardMaterial({ color: 0x20252c, roughness: 0.82 }),
+)
+fallbackBody.position.y = 0.92
+fallbackBody.castShadow = true
+const fallbackHead = new THREE.Mesh(
+  new THREE.SphereGeometry(0.22, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0xc49a78, roughness: 0.9 }),
+)
+fallbackHead.position.y = 1.62
+fallbackHead.castShadow = true
+playerAvatar.add(fallbackBody, fallbackHead)
+scene.add(playerAvatar)
+let detailedAvatar: THREE.Group | undefined
+void loadModel('samurai').then((model) => {
+  const bounds = new THREE.Box3().setFromObject(model)
+  const size = bounds.getSize(new THREE.Vector3())
+  const center = bounds.getCenter(new THREE.Vector3())
+  if (size.y > 0.001) model.scale.setScalar(1.8 / size.y)
+  model.position.set(-center.x * model.scale.x, -bounds.min.y * model.scale.y, -center.z * model.scale.z)
+  model.traverse((node) => {
+    if (node instanceof THREE.Mesh) {
+      node.castShadow = true
+      node.receiveShadow = true
+    }
+  })
+  playerAvatar.add(model)
+  fallbackBody.visible = false
+  fallbackHead.visible = false
+  detailedAvatar = model
+}).catch((error) => {
+  console.error('[RYUKO] Detailed player model failed; using visible fallback:', error)
+})
+
 const initialEye = valley.ground(0, 8) + 1.62
 camera.position.set(0, initialEye, 8)
 camera.lookAt(0, initialEye, 0)
@@ -459,7 +497,10 @@ commit(
   {},
   () => {},
   (dt: number, playing: boolean) => {
-    player.update(dt, playing)
+    // Standalone browser builds have no Summer editor Play button. Keep the
+    // controller active there; embedded editor sessions still obey Play mode.
+    const active = window.parent === window || playing
+    player.update(dt, active)
     update(dt)
   },
 )
@@ -471,6 +512,19 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05)
   elapsed += dt
   valley.update(player.position)
+  playerAvatar.position.copy(player.position)
+  playerAvatar.rotation.y = camera.rotation.y
+  // Third-person follow camera: keep Ryuko visible instead of placing the
+  // camera inside the character as the original first-person controller did.
+  const yaw = camera.rotation.y
+  const pitch = camera.rotation.x
+  const followDistance = 4.4 * Math.cos(pitch)
+  camera.position.set(
+    player.position.x + Math.sin(yaw) * followDistance,
+    player.position.y + 1.65 + Math.sin(pitch) * 4.4,
+    player.position.z + Math.cos(yaw) * followDistance,
+  )
+  camera.lookAt(player.position.x, player.position.y + 1.15, player.position.z)
   mountains.update(elapsed)
   grass.update(elapsed)
   water.update(player.waterDepth())
