@@ -513,7 +513,8 @@ placeModels(scene, [
 // Load giant snake boss (procedural)
 loadGiantSnake().then(() => {
   console.log('Giant snake boss loaded')
-}).catch((e) => console.error('Failed to load giant snake:', e))
+  document.dispatchEvent(new Event('game-ready'))
+}).catch((e) => { console.error('Failed to load giant snake:', e); document.dispatchEvent(new Event('game-ready')) })
 
 // Environment enhancement
 loadEnvironmentTrees()

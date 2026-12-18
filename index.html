@@ -129,6 +129,25 @@
           </svg>
       </div>
     </div>
+    <script>
+      // Hide the loading sun once the game reports it is ready (after its boss has loaded),
+      // with a fallback timer so the overlay can never block play.
+      (function () {
+        var loader = document.getElementById('summer-loader');
+        if (!loader) return;
+        var done = false;
+        function hide() {
+          if (done) return;
+          done = true;
+          loader.classList.add('is-hidden');
+          setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 400);
+        }
+        document.addEventListener('game-ready', function () {
+          requestAnimationFrame(function () { requestAnimationFrame(hide); });
+        });
+        setTimeout(hide, 25000);
+      })();
+    </script>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
