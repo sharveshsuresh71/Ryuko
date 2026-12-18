@@ -4,6 +4,7 @@ type PlayerController = {
   position: THREE.Vector3
   reset: () => void
   dodge: () => boolean
+  isDodging: () => boolean
 }
 
 type WebPlayableOptions = {
@@ -81,6 +82,7 @@ export function createWebPlayable(options: WebPlayableOptions) {
           <button class="ryuko-btn" data-key="ShiftLeft">RUN</button>
           <button class="ryuko-btn" data-key="KeyE">MOUNT</button>
           <button class="ryuko-btn" data-dodge="true">DODGE</button>
+          <button class="ryuko-btn" data-parry="true">PARRY</button>
         </div>
       </div>
     </div>`
@@ -234,8 +236,11 @@ export function createWebPlayable(options: WebPlayableOptions) {
   }
   const attackButton = hud.querySelector<HTMLButtonElement>('[data-attack]')!
   const dodgeButton = hud.querySelector<HTMLButtonElement>('[data-dodge]')!
+  const parryButton = hud.querySelector<HTMLButtonElement>('[data-parry]')!
   const mobileDodge = (event: Event) => { event.preventDefault(); dodge() }
+  const mobileParry = (event: Event) => { event.preventDefault(); parry() }
   dodgeButton.addEventListener('pointerdown', mobileDodge)
+  parryButton.addEventListener('pointerdown', mobileParry)
   const mobileAttack = (event: Event) => { event.preventDefault(); attack() }
   attackButton.addEventListener('pointerdown', mobileAttack)
   const onKeyDown = (event: KeyboardEvent) => {
@@ -299,7 +304,12 @@ export function createWebPlayable(options: WebPlayableOptions) {
         enemyWindup = Math.max(0, enemyWindup - dt)
         combatState.textContent = 'INCOMING STRIKE · Q DODGE / R PARRY'
         if (enemyWindup === 0 && distance < 2.35) {
-          if (parryWindow > 0) {
+          if (player.isDodging()) {
+            enemyStun = .45
+            enemyAttackCooldown = .9
+            combatState.textContent = 'PERFECT DODGE · COUNTER WINDOW'
+            notify('PERFECT DODGE · THE STRIKE MISSED')
+          } else if (parryWindow > 0) {
             enemyStun = 1.15
             enemyAttackCooldown = .75
             parryWindow = 0
@@ -349,6 +359,7 @@ export function createWebPlayable(options: WebPlayableOptions) {
     canvas.removeEventListener('pointerdown', onPointerDown)
     attackButton.removeEventListener('pointerdown', mobileAttack)
     dodgeButton.removeEventListener('pointerdown', mobileDodge)
+    parryButton.removeEventListener('pointerdown', mobileParry)
     cleanupButtons.forEach(fn => fn())
     avatar.remove(sword)
     hud.remove()
