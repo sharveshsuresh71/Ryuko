@@ -37,4 +37,28 @@ jobs:
         run: |
           test -s dist/index.html
           test -s dist/assets
-          echo "Production output generated."
+          test -s dist/assets/models/samurai.glb
+          test -s dist/assets/models/beast.glb
+          test -s dist/assets/models/snake.glb
+          echo "Production output and required character assets generated."
+      - name: HTTP smoke test production preview
+        if: always()
+        run: |
+          bun run preview -- --host 127.0.0.1 --port 4173 > /tmp/ryuko-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ -o /tmp/ryuko-index.html; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/ryuko-index.html
+          asset=$(grep -oE 'src="[^"]+\.js"' /tmp/ryuko-index.html | head -n 1 | cut -d '"' -f 2)
+          test -n "$asset"
+          curl --fail --silent "http://127.0.0.1:4173/$asset" -o /tmp/ryuko-app.js
+          test -s /tmp/ryuko-app.js
+          for model in samurai beast snake; do
+            curl --fail --silent --output /dev/null "http://127.0.0.1:4173/assets/models/$model.glb"
+          done
+          echo "Production preview serves HTML, JS bundle and all three character models."
