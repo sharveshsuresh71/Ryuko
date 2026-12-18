@@ -543,3 +543,55 @@ function triggerKillCam(bossFight: combat.BossFight): void {
     console.log('Kill cam complete - boss death scene visible')
   }, 3000)
 }
+
+// RYUKO_BOOTSTRAP_V1
+// Build and commit the playable world before the first frame. Without this
+// transaction the Summer bridge rolls back the draft scene and the page
+// remains on its loading overlay.
+const valley = part('valley', createValley, scene, renderer)
+view.ground = valley.ground
+view.collisions = valley.blocks
+
+const mountains = part('mountains', createMountains, scene)
+const water = part('water', createWater, scene, renderer, camera)
+const grass = part('grass', createGrass, scene, valley.ground)
+const player = part('player', createPlayer, scene, camera, canvas, valley.ground, view.blocks)
+
+const initialEye = valley.ground(0, 8) + 1.62
+camera.position.set(0, initialEye, 8)
+camera.lookAt(0, initialEye, 0)
+
+const bridge = commit(
+  player,
+  {},
+  () => {},
+  (dt: number, playing: boolean) => {
+    player.update(dt, playing)
+    update(dt)
+  },
+)
+
+const clock = new THREE.Clock()
+let elapsed = 0
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05)
+  elapsed += dt
+  valley.update(player.position)
+  mountains.update(elapsed)
+  grass.update(elapsed)
+  water.update(elapsed)
+  renderer.render(scene, camera)
+  if (!window.__ryukoReady) {
+    window.__ryukoReady = true
+    document.dispatchEvent(new Event('game-ready'))
+  }
+})
+
+// Surface startup failures instead of leaving users with an unexplained spinner.
+window.addEventListener('error', (event) => {
+  console.error('[RYUKO] Runtime error:', event.error || event.message)
+})
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('[RYUKO] Unhandled startup/runtime rejection:', event.reason)
+})
+
