@@ -125,7 +125,7 @@ class HorseMount {
 
     // Front leg cylinder
     const frontLeg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.2, 1, 8, true),
+      new THREE.CylinderGeometry(0.15, 0.2, 1, 8, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x333333 })
     )
     frontLeg.position.set(0.5, -0.5, 0.8)
