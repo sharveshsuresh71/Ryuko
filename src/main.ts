@@ -492,7 +492,7 @@ const initialEye = valley.ground(0, 8) + 1.62
 camera.position.set(0, initialEye, 8)
 camera.lookAt(0, initialEye, 0)
 
-commit(
+const bridge = commit(
   player,
   {},
   () => {},
@@ -511,6 +511,11 @@ let gameReady = false
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05)
   elapsed += dt
+  // The standalone renderer owns its frame loop; do not rely on the editor
+  // bridge to tick player physics or deliver keyboard movement.
+  const active = window.parent === window || bridge.getMode() === 'play'
+  player.update(dt, active)
+  update(dt)
   valley.update(player.position)
   playerAvatar.position.copy(player.position)
   playerAvatar.rotation.y = camera.rotation.y
