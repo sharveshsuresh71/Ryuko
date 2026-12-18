@@ -371,10 +371,23 @@ async function loadGiantSnake(): Promise<THREE.Group> {
 // ============================================================================
 
 // Load giant snake boss (procedural)
+// Do not dismiss the loading screen until the actual protagonist GLB has
+// either loaded or failed and the first world frame has rendered.
+let worldRendered = false
+let snakeReady = false
+let protagonistReady = false
+let gameReady = false
+function signalGameReady() {
+  if (gameReady || !worldRendered || !snakeReady || !protagonistReady) return
+  gameReady = true
+  document.dispatchEvent(new Event('game-ready'))
+}
+
 loadGiantSnake().then(() => {
   console.log('Giant snake boss loaded')
-  document.dispatchEvent(new Event('game-ready'))
-}).catch((e) => { console.error('Failed to load giant snake:', e); document.dispatchEvent(new Event('game-ready')) })
+  snakeReady = true
+  signalGameReady()
+}).catch((e) => { console.error('Failed to load giant snake:', e); snakeReady = true; signalGameReady() })
 
 // Environment enhancement
 
@@ -451,8 +464,12 @@ void loadModel('samurai').then((model) => {
   fallbackBody.visible = false
   fallbackHead.visible = false
   detailedAvatar = model
+  protagonistReady = true
+  signalGameReady()
 }).catch((error) => {
   console.error('[RYUKO] Detailed player model failed; using visible fallback:', error)
+  protagonistReady = true
+  signalGameReady()
 })
 
 // Use the existing beast GLB as the first live enemy in the valley.
@@ -476,7 +493,6 @@ const bridge = commit(
 
 const clock = new THREE.Clock()
 let elapsed = 0
-let gameReady = false
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05)
   elapsed += dt
@@ -504,10 +520,8 @@ renderer.setAnimationLoop(() => {
   grass.update(elapsed)
   water.update(player.waterDepth())
   renderer.render(scene, camera)
-  if (!gameReady) {
-    gameReady = true
-    document.dispatchEvent(new Event('game-ready'))
-  }
+  worldRendered = true
+  signalGameReady()
 })
 
 // Surface startup failures instead of leaving users with an unexplained spinner.
