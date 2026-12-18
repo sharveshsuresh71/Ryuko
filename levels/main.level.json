@@ -1,0 +1,12 @@
+{
+  "name": "Ryuko - War of the Demon Gods",
+  "rings": false,
+  "swing": false,
+  "mood": "day",
+  "models": [
+    { "key": "samurai", "x": 4, "z": 6, "yaw": -0.785 },
+    { "key": "beast", "x": 12, "z": -8, "yaw": 1.047 },
+    { "key": "snake", "x": -6, "z": 10, "yaw": 0.524 }
+  ],
+  "builds": []
+}

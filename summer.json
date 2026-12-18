@@ -1,0 +1,23 @@
+{
+  "engine": "threejs",
+  "entry": "src/main.ts",
+  "levels": ["levels/main.level.json"],
+  "webzip": {
+    "base": "./",
+    "crossOriginIsolated": false
+  },
+  "vendor": {
+    "scatter": "./vendor/scatter",
+    "phantom-camera": "./vendor/phantom-camera",
+    "clouds": "./vendor/clouds",
+    "effekseer": "./vendor/effekseer",
+    "waterways": "./vendor/waterways",
+    "meshoptimizer": "./vendor/meshoptimizer"
+  },
+  "plugins": [
+    "src/scatter.ts",
+    "src/phantomCamera.ts",
+    "src/clouds.ts",
+    "src/models.ts"
+  ]
+}

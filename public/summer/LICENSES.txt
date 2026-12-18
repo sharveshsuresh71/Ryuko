@@ -1,0 +1,75 @@
+Ground textures
+
+All five sets are from ambientCG (https://ambientcg.com) and are under the
+Creative Commons CC0 1.0 Universal licence (public domain): no attribution is
+needed. Each asset page says so ("Creative Commons CC0 license, making them
+free to use without attribution"); checked on 2026-11-11.
+Licence page: https://docs.ambientcg.com/license/
+
+  grass_*.png   Grass 004    https://ambientcg.com/a/Grass004
+  dirt_*.png    Ground 037   https://ambientcg.com/a/Ground037
+  rock_*.png    Rock 030     https://ambientcg.com/a/Rock030
+  sand_*.png    Ground 079S  https://ambientcg.com/a/Ground079S
+  snow_*.png    Snow 006     https://ambientcg.com/a/Snow006
+
+Made from the "1K-PNG" downloads with tools/make_ground_textures.sh:
+  *_albedo.png  the Color map, 1024 x 1024, reduced to 256 colours.
+  *_normal.png  512 x 512: red and green are the NormalGL map, blue is the Displacement map.
+Trees, rocks and bushes in this folder
+======================================
+
+Every model here is made from a Poly Haven asset. Poly Haven assets are CC0.
+Each asset page (the URL below) carries this licence line in its page data:
+
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "copyrightNotice": "CC0 1.0 Universal - public domain dedication, no attribution required"
+
+and https://polyhaven.com/license says: "our assets are shared under the CC0 license".
+
+The files were reduced for the web with the scripts in tools/flora/ (Blender in
+background mode): fewer triangles, leaf clumps baked to cards, 1K and smaller
+PNG textures. Pages read on 2026-11-11.
+
+File            Source asset                Page                                              Authors (from the page)
+fir_a.glb       Fir Sapling Medium (a)      https://polyhaven.com/a/fir_sapling_medium        Rob Tuytel (photography), Rico Cilliers (modeling)
+fir_b.glb       Fir Sapling Medium (b)      https://polyhaven.com/a/fir_sapling_medium        Rob Tuytel, Rico Cilliers
+fir_c.glb       Fir Sapling Medium (c)      https://polyhaven.com/a/fir_sapling_medium        Rob Tuytel, Rico Cilliers
+broad_a.glb     Tree Small 02               https://polyhaven.com/a/tree_small_02             Rico Cilliers
+broad_b.glb     Island Tree 01              https://polyhaven.com/a/island_tree_01            Rob Tuytel (scanning), Rico Cilliers (cleanup)
+bush_a.glb      Searsia Lucida (c)          https://polyhaven.com/a/searsia_lucida            James Ray Cock (modeling), Jenelle van Heerden (photography)
+bush_b.glb      Searsia Lucida (d)          https://polyhaven.com/a/searsia_lucida            James Ray Cock, Jenelle van Heerden
+rock_a.glb      Boulder 01                  https://polyhaven.com/a/boulder_01                Rico Cilliers
+rock_b.glb      Namaqualand Boulder 03      https://polyhaven.com/a/namaqualand_boulder_03    Jenelle van Heerden (modeling), Dario Barresi (photography)
+rock_c.glb      Namaqualand Boulder 05      https://polyhaven.com/a/namaqualand_boulder_05    Jenelle van Heerden, Dario Barresi
+rock_d.glb      Namaqualand Boulder 04      https://polyhaven.com/a/namaqualand_boulder_04    Jenelle van Heerden
+rock_e.glb      Rock Moss Set 01 (rock 04)  https://polyhaven.com/a/rock_moss_set_01          Kless Gyzen
+cattails.glb
+  Cattails. 297 triangles.
+  - shape and painted picture made by games/world-builder/tools/kit-houses/make_lake.py; no photograph and no other work is in it
+
+
+Building materials in materials/
+================================
+
+Copied from publicsummerengine, games/world-builder/assets/surfaces/
+Revision 6d9aded96534f55d8652385e466c2dcf9ca4c301.
+The eight sets below use the original 1024 x 1024 colour maps and
+512 x 512 shape maps. The red and green channels store OpenGL normal X
+and Y. The blue channel stores displacement. surfaces.json contains
+the source metadata for these eight sets, including tile size in metres.
+
+All sets are from ambientCG (https://ambientcg.com) or Poly Haven (https://polyhaven.com).
+Both publish every asset under the Creative Commons CC0 1.0 Universal licence (public
+domain): no attribution is needed. Checked on 2026-11-12:
+  ambientCG   https://docs.ambientcg.com/license/   ("All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License")
+  Poly Haven  https://polyhaven.com/license          ("Our assets are all licensed as CC0")
+
+  files                source      asset                      page                                              licence   checked
+  fieldstone_*.png     Poly Haven  White Sandstone Bricks     https://polyhaven.com/a/white_sandstone_bricks    CC0 1.0   2026-11-12
+  brick_*.png          Poly Haven  Medieval Red Brick         https://polyhaven.com/a/medieval_red_brick        CC0 1.0   2026-11-12
+  plaster_*.png        ambientCG   Plaster 002                https://ambientcg.com/a/Plaster002                CC0 1.0   2026-11-12
+  planks_*.png         Poly Haven  Wooden Planks              https://polyhaven.com/a/wooden_planks             CC0 1.0   2026-11-12
+  paving_*.png         Poly Haven  Rock Tile Floor            https://polyhaven.com/a/rock_tile_floor           CC0 1.0   2026-11-12
+  rooftiles_*.png      Poly Haven  Clay Roof Tiles 03         https://polyhaven.com/a/clay_roof_tiles_03        CC0 1.0   2026-11-12
+  concrete_*.png       ambientCG   Concrete 024               https://ambientcg.com/a/Concrete024               CC0 1.0   2026-11-12
+  metal_*.png          ambientCG   Metal 046 B                https://ambientcg.com/a/Metal046B                 CC0 1.0   2026-11-12

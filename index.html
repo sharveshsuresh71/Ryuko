@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Untitled Game</title>
+    <style>
+      :root {
+        --loader-bg: #100f0b;
+        --loader-fg: #f4f2ee;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --loader-bg: #f9f9f8;
+          --loader-fg: #1b1b1b;
+        }
+      }
+
+      html,
+      body,
+      #app {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--loader-bg);
+        color: var(--loader-fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      #summer-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-items: center;
+        background: var(--loader-bg);
+        opacity: 1;
+        transition: opacity 220ms ease-out;
+      }
+
+      #summer-loader.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .summer-sun-breath {
+        width: 48px;
+        height: 48px;
+        color: var(--loader-fg);
+        animation: summer-sun-breath 4s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+
+      .summer-sun-spin {
+        display: block;
+        width: 100%;
+        height: 100%;
+        animation: summer-sun-spin 8s linear infinite;
+        will-change: transform;
+      }
+
+      @keyframes summer-sun-spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes summer-sun-breath {
+        0%,
+        100% {
+          transform: scale(0.96);
+          opacity: 0.72;
+        }
+        50% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #summer-loader {
+          transition: none;
+        }
+        .summer-sun-breath,
+        .summer-sun-spin {
+          animation: none;
+        }
+        .summer-sun-breath {
+          opacity: 0.9;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="summer-loader" role="status" aria-label="Loading viewport">
+      <div class="summer-sun-breath" aria-hidden="true">
+          <svg
+            class="summer-sun-spin"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 100 100"
+            focusable="false"
+          >
+            <circle cx="50" cy="50" r="28.0" fill="currentColor" />
+            <path
+              fill="currentColor"
+              d="M50.00 0.00L50.00 17.50L41.85 17.30ZM75.00 6.70L66.25 21.85L59.29 17.61ZM93.30 25.00L78.15 33.75L74.24 26.59ZM100.00 50.00L82.50 50.00L82.70 41.85ZM93.30 75.00L78.15 66.25L82.39 59.29ZM75.00 93.30L66.25 78.15L59.29 82.39ZM50.00 100.00L50.00 82.50L41.85 82.70ZM25.00 93.30L33.75 78.15L26.59 74.24ZM6.70 75.00L21.85 66.25L17.61 59.29ZM0.00 50.00L17.50 50.00L17.30 41.85ZM6.70 25.00L21.85 33.75L25.76 26.59ZM25.00 6.70L33.75 21.85L26.59 25.76Z"
+            />
+            <path
+              fill="currentColor"
+              fill-rule="evenodd"
+              d="M50.00 0.00L50.00 17.50L58.15 17.30ZM55.97 15.95L51.40 16.07L51.40 6.26ZM75.00 6.70L66.25 21.85L73.41 25.76ZM72.19 23.50L68.18 21.31L73.08 12.82ZM93.30 25.00L78.15 33.75L82.39 40.71ZM82.47 38.15L80.09 34.25L88.58 29.34ZM100.00 50.00L82.50 50.00L82.70 58.15ZM84.05 55.97L83.93 51.40L93.74 51.40ZM93.30 75.00L78.15 66.25L74.24 73.41ZM76.50 72.19L78.69 68.18L87.18 73.08ZM75.00 93.30L66.25 78.15L73.41 74.24ZM72.19 76.50L68.18 78.69L73.08 87.18ZM50.00 100.00L50.00 82.50L58.15 82.70ZM55.97 84.05L51.40 83.93L51.40 93.74ZM25.00 93.30L33.75 78.15L40.71 82.39ZM38.15 82.47L34.25 80.09L29.34 88.58ZM6.70 75.00L21.85 66.25L25.76 73.41ZM23.50 72.19L21.31 68.18L12.82 73.08ZM0.00 50.00L17.50 50.00L17.30 58.15ZM15.95 55.97L16.07 51.40L6.26 51.40ZM6.70 25.00L21.85 33.75L17.61 40.71ZM17.53 38.15L19.91 34.25L11.42 29.34ZM25.00 6.70L33.75 21.85L40.71 17.61ZM38.15 17.53L34.25 19.91L29.34 11.42Z"
+            />
+          </svg>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,208 @@
+{
+  "planks": {
+    "source": "Poly Haven",
+    "id": "wooden_planks",
+    "asset": "Wooden Planks",
+    "page": "https://polyhaven.com/a/wooden_planks",
+    "meters": 2.0,
+    "mean_srgb": [
+      126,
+      99,
+      78
+    ],
+    "rough": 0.701,
+    "note": "Flat sawn boards with narrow gaps, running horizontally, 16 boards per tile (12.5 cm each), mid brown with a little grey-green weathering; even.",
+    "boards": "horizontal",
+    "license": "CC0 1.0"
+  },
+  "fieldstone": {
+    "source": "Poly Haven",
+    "id": "white_sandstone_bricks",
+    "asset": "White Sandstone Bricks",
+    "page": "https://polyhaven.com/a/white_sandstone_bricks",
+    "meters": 2.0,
+    "mean_srgb": [
+      137,
+      127,
+      109
+    ],
+    "rough": 0.688,
+    "note": "Coursed, roughly squared grey-olive limestone blocks with clear pale mortar joints, weathered; courses horizontal, 14 courses per tile (14 cm course, blocks 20 to 45 cm long), so the blocks are small for a castle: a tile scale of 3 m instead of 2 m gives 21 cm courses and still looks right. A few yellower stones repeat mildly. Larger-block choice in the same source: sandstone_blocks_05 (3 m, 46 cm courses) but it is pink-beige, not grey.",
+    "courses": "horizontal",
+    "made_by": "photogrammetry",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.015,
+      0.999
+    ],
+    "seam_check": {
+      "edge_x": 0.071,
+      "middle_x": 0.062,
+      "edge_y": 0.092,
+      "middle_y": 0.114
+    }
+  },
+  "plaster": {
+    "source": "ambientCG",
+    "id": "Plaster002",
+    "asset": "Plaster 002",
+    "page": "https://ambientcg.com/a/Plaster002",
+    "meters": 2.0,
+    "mean_srgb": [
+      217,
+      213,
+      210
+    ],
+    "rough": 0.548,
+    "note": "Off-white, near neutral trowelled plaster, even, no cracks; relief is gentle (soft trowel strokes), not coarse. The source gives no size: 2.0 m is an estimate.",
+    "meters_estimated": true,
+    "made_by": "procedural (not a photograph)",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.028,
+      0.989
+    ],
+    "seam_check": {
+      "edge_x": 0.046,
+      "middle_x": 0.035,
+      "edge_y": 0.038,
+      "middle_y": 0.039
+    }
+  },
+  "rooftiles": {
+    "source": "Poly Haven",
+    "id": "clay_roof_tiles_03",
+    "asset": "Clay Roof Tiles 03",
+    "page": "https://polyhaven.com/a/clay_roof_tiles_03",
+    "meters": 2.6,
+    "mean_srgb": [
+      143,
+      82,
+      50
+    ],
+    "rough": 0.85,
+    "note": "Flat terracotta clay tiles in horizontal rows (about 8 rows per tile, 30 cm each), each with a small pressed diamond mark; red-orange with dark weathering, even. The diamond mark is a period detail that some may not want.",
+    "rows": "horizontal",
+    "made_by": "photogrammetry",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.012,
+      1.0
+    ],
+    "seam_check": {
+      "edge_x": 0.082,
+      "middle_x": 0.112,
+      "edge_y": 0.058,
+      "middle_y": 0.053
+    }
+  },
+  "brick": {
+    "source": "Poly Haven",
+    "id": "medieval_red_brick",
+    "asset": "Medieval Red Brick",
+    "page": "https://polyhaven.com/a/medieval_red_brick",
+    "meters": 2.0,
+    "mean_srgb": [
+      130,
+      97,
+      76
+    ],
+    "rough": 0.937,
+    "note": "Old red-brown clay brick, irregular running bond, light mortar joints clear; courses horizontal, about 26 courses per tile (7.7 cm course, bricks about 21 cm). Even; a few darker bricks, no stain.",
+    "courses": "horizontal",
+    "made_by": "photogrammetry",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.029,
+      0.997
+    ],
+    "seam_check": {
+      "edge_x": 0.046,
+      "middle_x": 0.045,
+      "edge_y": 0.068,
+      "middle_y": 0.068
+    }
+  },
+  "metal": {
+    "source": "ambientCG",
+    "id": "Metal046B",
+    "asset": "Metal 046 B",
+    "page": "https://ambientcg.com/a/Metal046B",
+    "meters": 1.0,
+    "mean_srgb": [
+      63,
+      63,
+      64
+    ],
+    "rough": 0.354,
+    "note": "Dark neutral cast iron with a fine even grain and soft blotches, no rust. The metalness map of the source is not kept (treat as metal 1.0). The real relief is small, but the source's height map uses the full 0..1 range, so give it a very small height scale. The source gives no size: 1.0 m is an estimate.",
+    "meters_estimated": true,
+    "metal": true,
+    "made_by": "procedural (not a photograph)",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.0,
+      1.0
+    ],
+    "seam_check": {
+      "edge_x": 0.024,
+      "middle_x": 0.027,
+      "edge_y": 0.029,
+      "middle_y": 0.028
+    }
+  },
+  "concrete": {
+    "source": "ambientCG",
+    "id": "Concrete024",
+    "asset": "Concrete 024",
+    "page": "https://ambientcg.com/a/Concrete024",
+    "meters": 2.0,
+    "mean_srgb": [
+      137,
+      134,
+      132
+    ],
+    "rough": 0.989,
+    "note": "Plain cast concrete, neutral grey, very even, subtle pitted relief, no form lines. Mid grey (137), not light: lift it with the tint. The source gives no size: 2.0 m is an estimate.",
+    "meters_estimated": true,
+    "made_by": "procedural (not a photograph)",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.041,
+      0.952
+    ],
+    "seam_check": {
+      "edge_x": 0.029,
+      "middle_x": 0.03,
+      "edge_y": 0.027,
+      "middle_y": 0.031
+    }
+  },
+  "paving": {
+    "source": "Poly Haven",
+    "id": "rock_tile_floor",
+    "asset": "Rock Tile Floor",
+    "page": "https://polyhaven.com/a/rock_tile_floor",
+    "meters": 1.96,
+    "mean_srgb": [
+      149,
+      142,
+      131
+    ],
+    "rough": 0.74,
+    "note": "Rough-hewn light grey granite slabs laid in rows, 5 rows per tile (rows 40 cm, slabs 35 to 70 cm long), joints clear with a little green; rows horizontal in the picture. One paler slab per tile repeats mildly.",
+    "rows": "horizontal",
+    "made_by": "photogrammetry",
+    "license": "CC0 1.0",
+    "raw_height_range": [
+      0.019,
+      0.998
+    ],
+    "seam_check": {
+      "edge_x": 0.097,
+      "middle_x": 0.102,
+      "edge_y": 0.088,
+      "middle_y": 0.102
+    }
+  }
+}
