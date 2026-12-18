@@ -389,6 +389,7 @@ const webPlayable = createWebPlayable({
   player,
   avatar: playerAvatar,
   ground: valley.ground,
+  blocks: view.blocks,
 })
 let detailedAvatar: THREE.Group | undefined
 void loadModel('samurai').then((model) => {
