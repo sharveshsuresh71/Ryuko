@@ -580,7 +580,7 @@ renderer.setAnimationLoop(() => {
   valley.update(player.position)
   mountains.update(elapsed)
   grass.update(elapsed)
-  water.update(elapsed)
+  water.update(player.waterDepth())
   renderer.render(scene, camera)
   if (!gameReady) {
     gameReady = true
