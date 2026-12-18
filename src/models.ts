@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
 
 // Realistic character/enemy models loaded from GLB.
 // Summer Engine uses procedural geometry for buildings/props;
@@ -18,10 +19,10 @@ const cache = new Map<ModelKey, THREE.Group>()
 
 export async function loadModel(key: ModelKey): Promise<THREE.Group> {
   const cached = cache.get(key)
-  if (cached) return cached.clone()
+  if (cached) return cloneSkeleton(cached) as THREE.Group
 
   const gltf = await loader.loadAsync(modelPath[key])
-  const group = gltf.scene.clone() as THREE.Group
+  const group = gltf.scene
   group.traverse(child => {
     if (child instanceof THREE.Mesh) {
       child.castShadow = true
@@ -29,7 +30,7 @@ export async function loadModel(key: ModelKey): Promise<THREE.Group> {
     }
   })
   cache.set(key, group)
-  return group.clone()
+  return cloneSkeleton(group) as THREE.Group
 }
 
 export interface ModelInstance {
@@ -49,8 +50,7 @@ export async function placeModels(
 ): Promise<THREE.Group[]> {
   const groups: THREE.Group[] = []
   for (const inst of instances) {
-    const model = await loadModel(inst.key)
-    const group = model.clone()
+    const group = await loadModel(inst.key)
     group.position.set(inst.x, inst.y ?? 0, inst.z)
     group.rotation.y = inst.yaw ?? 0
     const s = inst.scale ?? 1
